@@ -1,0 +1,53 @@
+{
+  "name": "mailpeek",
+  "version": "0.1.0",
+  "description": "Tiny, zero-dependency email checker: syntax, DNS/MX, mail server, optional SMTP mailbox probe and opt-in Gravatar lookup.",
+  "keywords": [
+    "email",
+    "validation",
+    "verify",
+    "mx",
+    "dns",
+    "smtp",
+    "gravatar",
+    "mailbox"
+  ],
+  "license": "MIT",
+  "author": "CodeMode365",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./gravatar": {
+      "types": "./dist/intelligence/gravatar.d.ts",
+      "default": "./dist/intelligence/gravatar.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
+    "test:dist": "node scripts/smoke.cjs",
+    "size": "node scripts/size.mjs",
+    "prepack": "npm run build && npm run test:dist",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
