@@ -145,7 +145,7 @@ test('TCP check: reachable server', async () => {
   const smtp = await smtpServer();
   after(() => smtp.close());
   const { resolver } = mockResolver(localZone());
-  const tcp = new MailPeek({ resolver, enableTCP: true, smtpPort: smtp.port, timeout: 1000 });
+  const tcp = new MailPeek({ resolver, enableTCP: true, smtpPort: smtp.port, timeout: 1000, allowPrivateNetworks: true });
   const s = await tcp.checkServer('user@example.test');
   assert.equal(s.reachable, true);
   assert.equal(s.address, '127.0.0.1');
@@ -153,7 +153,7 @@ test('TCP check: reachable server', async () => {
 
 test('TCP check: unreachable server (connection refused)', async () => {
   const { resolver } = mockResolver(localZone());
-  const tcp = new MailPeek({ resolver, enableTCP: true, smtpPort: await closedPort(), timeout: 1000 });
+  const tcp = new MailPeek({ resolver, enableTCP: true, smtpPort: await closedPort(), timeout: 1000, allowPrivateNetworks: true });
   const s = await tcp.checkServer('user@example.test');
   assert.equal(s.resolvable, true);
   assert.equal(s.reachable, false);

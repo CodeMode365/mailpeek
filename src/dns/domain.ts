@@ -1,17 +1,15 @@
+import { mxProviderOf } from '../intelligence/providers.ts';
 import type { CheckError, Config, DomainResult } from '../types/index.ts';
-import { lookupMx, query, type Outcome } from './mx.ts';
+import { lookupMx } from './mx.ts';
+import type { Outcome } from './resolver.ts';
 
 const kind = (o: Outcome<unknown>): string => (o.ok ? 'ok' : o.kind);
 
 /** Looks up MX, A and AAAA records in parallel and decides whether the domain can receive mail. */
 export async function checkDomain(domain: string, cfg: Config): Promise<DomainResult> {
-  const [mx, a, aaaa] = await Promise.all([
-    lookupMx(domain, cfg),
-    query(() => cfg.resolver.resolve4(domain), cfg.dnsTimeout),
-    query(() => cfg.resolver.resolve6(domain), cfg.dnsTimeout),
-  ]);
-  const v4 = a.ok ? a.value : [];
-  const v6 = aaaa.ok ? aaaa.value : [];
+  const [mx, a, aaaa] = await Promise.all([lookupMx(domain, cfg), cfg.dns.addresses(domain, 4), cfg.dns.addresses(domain, 6)]);
+  const v4 = a.ok ? [...a.value] : [];
+  const v6 = aaaa.ok ? [...aaaa.value] : [];
   const kinds = [kind(a), kind(aaaa)];
 
   // NODATA means the name exists without records of that type.
@@ -30,7 +28,8 @@ export async function checkDomain(domain: string, cfg: Config): Promise<DomainRe
   } else if (mx.records.length) {
     hasMailServer = true;
   } else if (mx.exists === true) {
-    // No MX records: RFC 5321 falls back to the domain's own address.
+    // No MX records: RFC 5321 §5.1 falls back to the domain's own address. A failed MX
+    // lookup is not "no MX", so the fallback only applies after a definite NODATA.
     if (v4.length || v6.length) {
       hasMailServer = true;
       implicitMx = true;
@@ -41,13 +40,16 @@ export async function checkDomain(domain: string, cfg: Config): Promise<DomainRe
     }
   }
 
+  const mxRecords = mx.records.map((m) => m.exchange);
   return {
     domain,
     exists,
-    mxRecords: mx.records.map((m) => m.exchange),
+    mxRecords,
+    mx: mx.records,
     hasMailServer,
     nullMx: mx.nullMx,
     implicitMx,
+    provider: mxProviderOf(mxRecords),
     a: v4,
     aaaa: v6,
     ...(error && hasMailServer === null && { error }),

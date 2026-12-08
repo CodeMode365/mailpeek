@@ -1,14 +1,20 @@
 {
   "name": "mailpeek",
   "version": "0.1.0",
-  "description": "Tiny, zero-dependency email checker: syntax, DNS/MX, mail server, optional SMTP mailbox probe and opt-in Gravatar lookup.",
+  "description": "Privacy-first, zero-dependency email verification: syntax, DNS/MX, disposable, role and typo detection, explainable scoring, batch checks and an optional, conservative SMTP probe.",
   "keywords": [
     "email",
+    "email-verification",
+    "email-validation",
     "validation",
     "verify",
     "mx",
     "dns",
     "smtp",
+    "disposable-email",
+    "role-based",
+    "typo",
+    "catch-all",
     "gravatar",
     "mailbox"
   ],
@@ -20,6 +26,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./disposable": {
+      "types": "./dist/intelligence/disposable.d.ts",
+      "default": "./dist/intelligence/disposable.js"
+    },
     "./gravatar": {
       "types": "./dist/intelligence/gravatar.d.ts",
       "default": "./dist/intelligence/gravatar.js"
@@ -29,7 +39,8 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "engines": {
@@ -42,6 +53,8 @@
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
     "test:dist": "node scripts/smoke.cjs",
     "size": "node scripts/size.mjs",
+    "bench": "npm run build && node --expose-gc benchmarks/run.mjs",
+    "update:disposable": "node scripts/update-disposable.mjs",
     "prepack": "npm run build && npm run test:dist",
     "prepublishOnly": "npm run typecheck && npm test"
   },

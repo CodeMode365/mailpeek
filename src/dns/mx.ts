@@ -1,30 +1,15 @@
 import { connect } from 'node:net';
+import { isValidHostname } from '../core/validate.ts';
 import type { CheckError, Config, DomainResult, MxResult, ServerResult } from '../types/index.ts';
-import { DNS_CODES, NET_CODES, toCheckError } from '../utils/errors.ts';
-import { mailHosts } from '../utils/normalize.ts';
-import { withTimeout } from '../utils/timeout.ts';
+import { NET_CODES, toCheckError } from '../utils/errors.ts';
 
-const MAX_HOSTS = 3;
-
-export type Outcome<T> =
-  | { ok: true; value: T }
-  | { ok: false; kind: 'nxdomain' | 'nodata' }
-  | { ok: false; kind: 'error'; error: CheckError };
-
-/** Runs one DNS query and sorts the outcome into answer / NXDOMAIN / NODATA / failure. */
-export async function query<T>(run: () => Promise<T>, ms: number): Promise<Outcome<T>> {
-  try {
-    return { ok: true, value: await withTimeout(Promise.resolve().then(run), ms, 'DNS_TIMEOUT') };
-  } catch (e) {
-    const code = (e as { code?: unknown } | null)?.code;
-    if (code === 'ENOTFOUND') return { ok: false, kind: 'nxdomain' };
-    if (code === 'ENODATA') return { ok: false, kind: 'nodata' };
-    return { ok: false, kind: 'error', error: toCheckError(e, 'DNS_ERROR', DNS_CODES) };
-  }
-}
+/** Most hosts a server check connects to. */
+const MAX_ATTEMPTS = 3;
+/** Most mail hosts considered per domain, however many MX records it publishes. */
+const MAX_HOSTS = 10;
 
 export async function lookupMx(domain: string, cfg: Config): Promise<MxResult> {
-  const r = await query(() => cfg.resolver.resolveMx(domain), cfg.dnsTimeout);
+  const r = await cfg.dns.mx(domain);
   if (!r.ok) {
     const exists = r.kind === 'nxdomain' ? false : r.kind === 'nodata' ? true : null;
     return { domain, exists, records: [], nullMx: false, ...(r.kind === 'error' && { error: r.error }) };
@@ -36,30 +21,34 @@ export async function lookupMx(domain: string, cfg: Config): Promise<MxResult> {
   return { domain, exists: true, records, nullMx: all.length > 0 && records.length === 0 };
 }
 
+/**
+ * Hosts a sender would try: the MX hosts by priority, or the domain itself (implicit MX).
+ * Names that are not valid hostnames (IP literals, `localhost`, junk) are skipped.
+ */
+export function mailHosts(d: Pick<DomainResult, 'domain' | 'mxRecords' | 'implicitMx'>): string[] {
+  const hosts = d.implicitMx && d.domain ? [d.domain] : d.mxRecords;
+  return [...new Set(hosts)].filter(isValidHostname).slice(0, MAX_HOSTS);
+}
+
 /** A and AAAA addresses of a host, IPv4 first. */
 export async function resolveHost(host: string, cfg: Config): Promise<{ addresses: string[]; error?: CheckError }> {
-  const answers = await Promise.all([
-    query(() => cfg.resolver.resolve4(host), cfg.dnsTimeout),
-    query(() => cfg.resolver.resolve6(host), cfg.dnsTimeout),
-  ]);
+  const answers = await Promise.all([cfg.dns.addresses(host, 4), cfg.dns.addresses(host, 6)]);
   const addresses = answers.flatMap((o) => (o.ok ? o.value : []));
-  const failed = answers.find((o) => !o.ok && o.kind === 'error');
-  return failed && !failed.ok && failed.kind === 'error' && !addresses.length
-    ? { addresses, error: failed.error }
-    : { addresses };
+  for (const o of answers) if (!o.ok && o.kind === 'error' && !addresses.length) return { addresses, error: o.error };
+  return { addresses };
 }
 
 /** Opens and closes a TCP connection. Resolves to null on success, never rejects. */
-export function tcpProbe(host: string, port: number, ms: number): Promise<CheckError | null> {
+export function tcpProbe(address: string, port: number, ms: number): Promise<CheckError | null> {
   return new Promise((resolve) => {
-    const socket = connect({ host, port });
+    const socket = connect({ host: address, port });
     const done = (err: CheckError | null): void => {
       clearTimeout(timer);
       socket.destroy();
       resolve(err);
     };
     const timer = setTimeout(
-      () => done({ code: 'CONNECTION_TIMEOUT', message: `Connecting to ${host}:${port} timed out after ${ms}ms` }),
+      () => done({ code: 'CONNECTION_TIMEOUT', message: `Connecting to ${address}:${port} timed out after ${ms}ms` }),
       ms,
     );
     socket.once('connect', () => done(null));
@@ -67,7 +56,12 @@ export function tcpProbe(host: string, port: number, ms: number): Promise<CheckE
   });
 }
 
-/** Resolves the domain's mail hosts and, if `tcp`, tries to connect to them. */
+const notAllowed = (host: string): CheckError => ({
+  code: 'ADDRESS_NOT_ALLOWED',
+  message: `${host} resolves only to private, reserved or blocked addresses`,
+});
+
+/** Resolves the domain's mail hosts and, if `tcp`, connects to the first allowed address. */
 export async function checkServer(d: DomainResult, cfg: Config, tcp: boolean): Promise<ServerResult> {
   const hosts = mailHosts(d);
   const out: ServerResult = { hosts, host: null, address: null, resolvable: null, reachable: null };
@@ -78,18 +72,23 @@ export async function checkServer(d: DomainResult, cfg: Config, tcp: boolean): P
   let dnsFailed = false;
   let attempts = 0;
   for (const host of hosts) {
-    if (attempts === MAX_HOSTS) break;
+    if (attempts === MAX_ATTEMPTS) break;
     const r = await resolveHost(host, cfg);
-    const address = r.addresses[0];
+    const allowed = r.addresses.find(cfg.isAllowed);
+    const address = allowed ?? r.addresses[0];
     if (!address) {
       if (r.error) [dnsFailed, error] = [true, r.error];
       continue;
     }
     if (!out.resolvable) Object.assign(out, { resolvable: true, host, address });
     if (!tcp) return out;
+    if (!allowed) {
+      error = notAllowed(host);
+      continue;
+    }
     attempts++;
-    const failure = await tcpProbe(address, cfg.smtpPort, cfg.timeout);
-    if (!failure) return { ...out, host, address, reachable: true };
+    const failure = await tcpProbe(allowed, cfg.smtpPort, cfg.timeout);
+    if (!failure) return { ...out, host, address: allowed, reachable: true };
     out.reachable = false;
     error = failure;
   }
