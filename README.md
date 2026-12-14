@@ -1,6 +1,12 @@
 # mailpeek
 
+[![npm version](https://img.shields.io/npm/v/mailpeek.svg)](https://www.npmjs.com/package/mailpeek)
+[![license](https://img.shields.io/npm/l/mailpeek.svg)](https://github.com/CodeMode365/mailpeek/blob/HEAD/LICENSE)
+[![node](https://img.shields.io/node/v/mailpeek.svg)](https://nodejs.org)
+
 Privacy-first email verification for Node.js, with no runtime dependencies.
+
+**[GitHub](https://github.com/CodeMode365/mailpeek)** · **[Issues](https://github.com/CodeMode365/mailpeek/issues)** · **[Changelog](https://github.com/CodeMode365/mailpeek/blob/HEAD/CHANGELOG.md)** · **[Contributing](https://github.com/CodeMode365/mailpeek/blob/HEAD/CONTRIBUTING.md)** · **[Security](https://github.com/CodeMode365/mailpeek/blob/HEAD/SECURITY.md)**
 
 - **Syntax**, including internationalized domains
 - **DNS**: domain existence, MX records, null MX, implicit MX, and the company hosting the mail
@@ -32,7 +38,7 @@ By default mailpeek only makes DNS queries. It reports `unknown` whenever the ev
 - [Benchmarks](#benchmarks)
 - [Package size](#package-size)
 - [Limitations](#limitations)
-- [Development](#development)
+- [Contributing](#contributing)
 
 ## Install
 
@@ -469,7 +475,7 @@ Errors on results have the shape `{ code, message }`:
 
 ## Examples
 
-The [`examples/`](examples) folder has three scripts. Run `npm run build` first.
+The [`examples/`](https://github.com/CodeMode365/mailpeek/tree/HEAD/examples) folder in the repository has three scripts. Run `npm run build` first.
 
 - `basic.mjs`: offline helpers and a DNS-only check
 - `batch.mjs`: a batch with progress, a time limit and cache statistics
@@ -477,7 +483,7 @@ The [`examples/`](examples) folder has three scripts. Run `npm run build` first.
 
 ## Benchmarks
 
-`npm run bench` builds the package and runs [`benchmarks/run.mjs`](benchmarks/run.mjs) offline. DNS answers come from an in-memory resolver with simulated latency. The results below are from Node 22.21.1 on Linux x64 (WSL2, a modest laptop):
+`npm run bench` builds the package and runs [`benchmarks/run.mjs`](https://github.com/CodeMode365/mailpeek/blob/HEAD/benchmarks/run.mjs) offline. DNS answers come from an in-memory resolver with simulated latency. The results below are from Node 22.21.1 on Linux x64 (WSL2, a modest laptop):
 
 | Operation | Result |
 | --- | --- |
@@ -518,21 +524,26 @@ The dataset accounts for most of the tarball. There are no runtime dependencies:
 - **Syntax rules are practical.** Quoted local parts (`"a b"@x.com`), non-ASCII local parts (RFC 6531), IP-literal domains and single-label domains are rejected. Internationalized domains are accepted and converted to punycode.
 - **Slow resolvers.** If your DNS server is slow to answer for names that do not exist, raise `dnsTimeout` or set `dnsServers`. A timeout is reported as inconclusive, never as "does not exist".
 
-## Development
+## Contributing
+
+Contributions are welcome: bug reports, fixes, new provider or role entries, and documentation.
+
+- Read the [contributing guide](https://github.com/CodeMode365/mailpeek/blob/HEAD/CONTRIBUTING.md) for setup, project layout, conventions and the pull request checklist.
+- Report bugs and ask for features in [GitHub issues](https://github.com/CodeMode365/mailpeek/issues). Never post real email addresses.
+- Report security problems privately, as described in the [security policy](https://github.com/CodeMode365/mailpeek/blob/HEAD/SECURITY.md).
+- See what changed in each version in the [changelog](https://github.com/CodeMode365/mailpeek/blob/HEAD/CHANGELOG.md).
+
+Quick start for contributors (Node.js 22.18 or later):
 
 ```sh
-npm install
-npm test                   # node:test; mocked DNS, a local DNS server, local SMTP servers, mocked fetch; no internet
+git clone https://github.com/CodeMode365/mailpeek.git
+cd mailpeek
+npm ci
+npm test            # offline: mocked DNS, local DNS and SMTP servers, mocked fetch
 npm run typecheck
-npm run build              # tsc -> dist/ (ESM + .d.ts)
-npm run test:dist          # loads dist/ through require() and import()
-npm run size
-npm run bench
-npm run update:disposable  # maintainers: regenerate the bundled disposable-domain list
+npm run build && npm run test:dist
 ```
-
-The tests use Node's built-in type stripping, so development needs Node.js 22.18 or later.
 
 ## License
 
-MIT. The bundled disposable-domain list is CC0-1.0.
+[MIT](https://github.com/CodeMode365/mailpeek/blob/HEAD/LICENSE). The bundled disposable-domain list is CC0-1.0.

@@ -1,0 +1,44 @@
+name: Bug report
+description: Something behaves differently from the README.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not post real email addresses**: replace them with `user@example.com` or similar.
+        Security problems belong in a private report instead: https://github.com/CodeMode365/mailpeek/security/advisories/new
+  - type: input
+    id: version
+    attributes:
+      label: mailpeek version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Node.js version and operating system
+      placeholder: "Node 22.21.1 on Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: The smallest script that shows the problem, including the options you pass to MailPeek.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The result or error you got. For SMTP problems, the reply code and enhanced status code (e.g. `550 5.1.1`) help most.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

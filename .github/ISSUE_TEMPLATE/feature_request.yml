@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest a new check, option or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How it could work, including any new options or result fields.
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Project principles
+      description: mailpeek keeps these promises; see CONTRIBUTING.md.
+      options:
+        - label: The feature needs no runtime dependency and no network access without opt-in.
+        - label: The feature does not store or send email addresses anywhere the user did not choose.

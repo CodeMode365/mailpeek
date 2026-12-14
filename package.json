@@ -19,7 +19,18 @@
     "mailbox"
   ],
   "license": "MIT",
-  "author": "CodeMode365",
+  "author": {
+    "name": "CodeMode365",
+    "url": "https://github.com/CodeMode365"
+  },
+  "homepage": "https://github.com/CodeMode365/mailpeek#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CodeMode365/mailpeek.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CodeMode365/mailpeek/issues"
+  },
   "type": "module",
   "exports": {
     ".": {

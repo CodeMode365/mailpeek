@@ -2,7 +2,16 @@
 
 All notable changes to mailpeek are documented here. The project follows [Semantic Versioning](https://semver.org/); before 1.0, minor versions may change behaviour.
 
-## 0.1.0 (unreleased)
+## Unreleased
+
+### Added
+
+- Repository, issue tracker and homepage links in `package.json`, so the npm page links to GitHub.
+- `CONTRIBUTING.md` (setup, project layout, conventions, pull request checklist) and `SECURITY.md` (private vulnerability reporting).
+- GitHub issue forms for bugs and feature requests, and a pull request template.
+- README badges, a links line, a Contributing section, and absolute links to files that are not published to npm.
+
+## 0.1.0 (2026-12-08)
 
 Initial release: a privacy-first email verification engine for Node.js, with no runtime dependencies.
 
