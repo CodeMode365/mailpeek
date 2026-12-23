@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MailPeek, validate } from '../src/index.ts';
+import { domainFrom } from '../src/core/validate.ts';
+import { checkDisposable, MailPeek, suggestDomainCorrection, validate, validateEmail } from '../src/index.ts';
+import { isDisposableDomain } from '../src/intelligence/disposable.ts';
 
 test('accepts standard addresses', () => {
   for (const email of [
@@ -72,6 +74,56 @@ test('rejects malformed addresses with a reason', () => {
     const r = validate(input);
     assert.equal(r.valid, false, String(input));
     assert.equal(r.valid ? null : r.reason, reason, String(input));
+  }
+});
+
+// The WHATWG URL host parser behind domainToASCII() stops at URL delimiters and percent-decodes,
+// so these used to come back valid and rewritten (e.g. 'jane@evil.com/path' -> 'jane@evil.com').
+const URL_SHAPED_DOMAINS = [
+  'evil.com/path',
+  'gmail.com?x=1',
+  'gmail.com#frag',
+  'gmail.com\\x',
+  '%67mail.com',
+  'gm\tail.com',
+  'gm\nail.com',
+  'gmail.com:25',
+  '[gmail.com]',
+  'gmail.com\u007f',
+];
+
+test('rejects URL-shaped domains instead of rewriting them', () => {
+  for (const domain of URL_SHAPED_DOMAINS) {
+    const input = `jane@${domain}`;
+    assert.deepEqual(
+      validate(input),
+      { valid: false, normalized: null, local: null, domain: null, reason: 'invalid_domain' },
+      JSON.stringify(input),
+    );
+    assert.equal(validateEmail(input).valid, false, JSON.stringify(input));
+  }
+});
+
+test('domainFrom: URL-shaped domains are invalid, with or without a local part', () => {
+  for (const domain of URL_SHAPED_DOMAINS) {
+    assert.equal(domainFrom(`jane@${domain}`).domain, null, JSON.stringify(`jane@${domain}`));
+    assert.equal(domainFrom(domain).domain, null, JSON.stringify(domain));
+  }
+});
+
+test('checkDisposable and isDisposableDomain: URL-shaped domains never match the dataset', async () => {
+  const none = { domain: null, disposable: false, matched: null, source: null };
+  for (const input of ['jane@mailinator.com/x', 'jane@mailinator.com?x', 'mailinator.com#x', 'jane@%6dailinator.com']) {
+    assert.deepEqual(await checkDisposable(input), none, JSON.stringify(input));
+  }
+  for (const domain of ['mailinator.com/x', 'mailinator.com?x', 'mailinator.com\\x', '%6dailinator.com']) {
+    assert.equal(isDisposableDomain(domain), false, JSON.stringify(domain));
+  }
+});
+
+test('suggestDomainCorrection: no suggestion for URL-shaped domains', () => {
+  for (const input of ['jane@gmial.com/x', 'jane@gmial.com?x=1', 'jane@gmial.com#x', 'jane@gmial.com\\x', 'jane@%67mial.com']) {
+    assert.deepEqual(suggestDomainCorrection(input), { domain: null, suggestions: [] }, JSON.stringify(input));
   }
 });
 
