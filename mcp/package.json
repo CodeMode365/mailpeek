@@ -1,0 +1,57 @@
+{
+  "name": "mailpeek-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for mailpeek: lets AI agents search and read the mailpeek docs and run offline and DNS-only email checks.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mailpeek",
+    "email-verification",
+    "ai-agents"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "CodeMode365",
+    "url": "https://github.com/CodeMode365"
+  },
+  "homepage": "https://codemode365.github.io/mailpeek/ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CodeMode365/mailpeek.git",
+    "directory": "mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/CodeMode365/mailpeek/issues"
+  },
+  "type": "module",
+  "bin": {
+    "mailpeek-mcp": "dist/server.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/mcp.d.ts",
+      "default": "./dist/mcp.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node scripts/build-docs.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"tests/*.test.ts\"",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "mailpeek": "^0.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.0.2"
+  }
+}

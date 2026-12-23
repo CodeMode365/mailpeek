@@ -6,7 +6,7 @@
 
 Privacy-first email verification for Node.js, with no runtime dependencies.
 
-**[GitHub](https://github.com/CodeMode365/mailpeek)** · **[Issues](https://github.com/CodeMode365/mailpeek/issues)** · **[Changelog](https://github.com/CodeMode365/mailpeek/blob/HEAD/CHANGELOG.md)** · **[Contributing](https://github.com/CodeMode365/mailpeek/blob/HEAD/CONTRIBUTING.md)** · **[Security](https://github.com/CodeMode365/mailpeek/blob/HEAD/SECURITY.md)**
+**[Documentation](https://codemode365.github.io/mailpeek/)** · **[Playground](https://codemode365.github.io/mailpeek/playground)** · **[GitHub](https://github.com/CodeMode365/mailpeek)** · **[Issues](https://github.com/CodeMode365/mailpeek/issues)** · **[Changelog](https://github.com/CodeMode365/mailpeek/blob/HEAD/CHANGELOG.md)** · **[Contributing](https://github.com/CodeMode365/mailpeek/blob/HEAD/CONTRIBUTING.md)** · **[Security](https://github.com/CodeMode365/mailpeek/blob/HEAD/SECURITY.md)**
 
 - **Syntax**, including internationalized domains
 - **DNS**: domain existence, MX records, null MX, implicit MX, and the company hosting the mail
@@ -17,6 +17,8 @@ Privacy-first email verification for Node.js, with no runtime dependencies.
 - **Public info** (opt-in): a Gravatar lookup, or your own providers
 
 By default mailpeek only makes DNS queries. It reports `unknown` whenever the evidence is inconclusive and never calls a mailbox valid without proof. It sends no telemetry and stores no addresses.
+
+The [documentation site](https://codemode365.github.io/mailpeek/) has guides, the API reference and live demos that run mailpeek in your browser. For AI coding agents there is [`llms.txt`](https://codemode365.github.io/mailpeek/llms.txt) and an [MCP server](https://codemode365.github.io/mailpeek/ai), `mailpeek-mcp`.
 
 ## Contents
 

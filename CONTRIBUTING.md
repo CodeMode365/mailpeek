@@ -86,7 +86,39 @@ src/
 tests/                  node:test suites; helpers.ts has the mocks and local servers
 scripts/                size measurement, dist smoke test, dataset update
 benchmarks/  examples/  not published to npm
+docs/                   documentation site (VitePress), deployed to GitHub Pages; own package.json
+mcp/                    the mailpeek-mcp server package; own package.json
 ```
+
+## Documentation site
+
+The site in `docs/` is published at https://codemode365.github.io/mailpeek/ by `.github/workflows/docs.yml` on every push to the default branch. It has its own dependencies, so the library's stay minimal:
+
+```sh
+cd docs
+npm ci
+npm run dev         # local site with hot reload
+npm run typecheck   # vue-tsc over the theme, demos and scripts
+npm test            # browser shims, DNS-over-HTTPS resolver, llms.txt generator
+npm run build       # what CI deploys, in docs/.vitepress/dist
+```
+
+- Pages are Markdown under `docs/guide/` and `docs/reference/`. The sidebar is in `docs/.vitepress/sidebar.ts`; a new page must be added there, with a `title` and a `description` in its frontmatter.
+- The live demos run the library's real source from `src/` in the browser. Node built-ins are replaced by the shims in `docs/.vitepress/demo/shims/` (only for imports from `src/`), and DNS goes through the DNS-over-HTTPS resolver in `docs/.vitepress/demo/doh.ts`. If you change which built-ins `src/` imports, update the shims and their tests.
+- `reference/types.md` includes `src/types/index.ts` and `changelog.md` includes `CHANGELOG.md` at build time; never copy them by hand.
+- The build also writes `llms.txt`, `llms-full.txt` and a `.md` copy of every page for AI agents (`docs/scripts/pages.ts`).
+
+## MCP server
+
+`mcp/` is the `mailpeek-mcp` package: a dependency-free MCP server over stdio that bundles the docs (`dist/docs.json`, built from `docs/` by `mcp/scripts/build-docs.ts`) and runs offline and DNS-only checks. It deliberately has no SMTP tool.
+
+```sh
+cd mcp
+npm ci
+npm test            # builds, then runs in-process and stdio end-to-end tests
+```
+
+It depends on the published `mailpeek` package, not on `src/`. Publish it after the library when the docs or the server change: `cd mcp && npm publish`.
 
 ## Code conventions
 
@@ -166,7 +198,7 @@ Read the "SMTP mailbox probe" and "Privacy and security" sections of the README 
    npm run typecheck && npm test && npm run build && npm run test:dist && npm run size
    ```
    The last line of `npm run size` must stay under the 15 KB core budget.
-4. Update the README for any change in behaviour, options or results, and add a line to the top section of `CHANGELOG.md`.
+4. Update the README and the matching page in `docs/` for any change in behaviour, options or results, and add a line to the top section of `CHANGELOG.md`.
 5. Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org/) style used in the history: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `perf:`, `chore:`.
 6. Open the pull request and fill in the template. Describe what changes for users, not just what changed in the code.
 
