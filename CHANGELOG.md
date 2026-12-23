@@ -2,7 +2,13 @@
 
 All notable changes to mailpeek are documented here. The project follows [Semantic Versioning](https://semver.org/); before 1.0, minor versions may change behaviour.
 
-## Unreleased
+## 0.1.2 (2026-12-23)
+
+### Fixed
+
+- Domains containing URL delimiters (`/ ? # \`), percent-escapes or control characters such as tab and newline are now rejected instead of silently rewritten. Previously `validateEmail('jane@evil.com/path')` returned `{ valid: true, normalized: 'jane@evil.com' }`, and `jane@gmail.com?x=1`, `jane@gmail.com#frag`, `jane@gmail.com\x` and `jane@%67mail.com` were likewise accepted as `jane@gmail.com`. They now fail with `invalid_domain`. The same applies to `checkDisposable`, `suggestDomainCorrection`, `verifyDomain`, `getProviderInfo` and `isDisposableDomain`, which now treat such input as invalid, and to entries in custom `disposable.domains` and `disposable.allow` lists, which are now dropped instead of being cut down to a different domain.
+
+## 0.1.1 (2026-12-14)
 
 ### Added
 
@@ -10,10 +16,6 @@ All notable changes to mailpeek are documented here. The project follows [Semant
 - `CONTRIBUTING.md` (setup, project layout, conventions, pull request checklist) and `SECURITY.md` (private vulnerability reporting).
 - GitHub issue forms for bugs and feature requests, and a pull request template.
 - README badges, a links line, a Contributing section, and absolute links to files that are not published to npm.
-
-### Fixed
-
-- Domains containing URL delimiters (`/ ? # \`), percent-escapes or control characters such as tab and newline are now rejected instead of silently rewritten. Previously `validateEmail('jane@evil.com/path')` returned `{ valid: true, normalized: 'jane@evil.com' }`, and `jane@gmail.com?x=1`, `jane@gmail.com#frag`, `jane@gmail.com\x` and `jane@%67mail.com` were likewise accepted as `jane@gmail.com`. They now fail with `invalid_domain`. The same applies to `checkDisposable`, `suggestDomainCorrection`, `verifyDomain`, `getProviderInfo` and `isDisposableDomain`, which now treat such input as invalid, and to entries in custom `disposable.domains` and `disposable.allow` lists, which are now dropped instead of being cut down to a different domain.
 
 ## 0.1.0 (2026-12-08)
 

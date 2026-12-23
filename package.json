@@ -1,6 +1,6 @@
 {
   "name": "mailpeek",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Privacy-first, zero-dependency email verification: syntax, DNS/MX, disposable, role and typo detection, explainable scoring, batch checks and an optional, conservative SMTP probe.",
   "keywords": [
     "email",
